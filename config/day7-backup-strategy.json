@@ -1,0 +1,44 @@
+{
+  "elasticsearch_snapshots": {
+    "repository_settings": {
+      "type": "fs",
+      "settings": {
+        "location": "/usr/share/elasticsearch/backups",
+        "compress": true,
+        "chunk_size": "1gb"
+      }
+    },
+    "snapshot_policy": {
+      "schedule": "0 2 * * *",
+      "name": "<security-logs-{now/d}>",
+      "repository": "security-logs-backup",
+      "config": {
+        "indices": ["security-logs-*", "security-alerts-*"],
+        "ignore_unavailable": false,
+        "include_global_state": true
+      },
+      "retention": {
+        "expire_after": "30d",
+        "min_count": 5,
+        "max_count": 50
+      }
+    }
+  },
+  
+  "configuration_backup": {
+    "files_to_backup": [
+      "config/",
+      "docker-compose-production.yml",
+      "ubuntu-container/"
+    ],
+    "backup_schedule": "daily",
+    "retention_days": 90
+  },
+
+  "disaster_recovery_procedures": {
+    "rpo_target": "1h",
+    "rto_target": "30m",
+    "backup_verification": "weekly",
+    "recovery_testing": "monthly"
+  }
+}

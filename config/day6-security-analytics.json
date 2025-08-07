@@ -1,0 +1,190 @@
+{
+  "threat_landscape_overview": {
+    "size": 0,
+    "query": {
+      "range": {
+        "@timestamp": {
+          "gte": "now-24h"
+        }
+      }
+    },
+    "aggs": {
+      "threat_levels": {
+        "terms": {
+          "field": "threat_score.level.keyword",
+          "size": 10
+        }
+      },
+      "attack_types": {
+        "terms": {
+          "field": "event_type.keyword",
+          "size": 15
+        }
+      },
+      "geographic_threats": {
+        "terms": {
+          "field": "geo.country_name.keyword",
+          "size": 20
+        },
+        "aggs": {
+          "avg_threat_score": {
+            "avg": {
+              "field": "threat_score.calculated"
+            }
+          },
+          "threat_breakdown": {
+            "terms": {
+              "field": "threat_score.level.keyword"
+            }
+          }
+        }
+      },
+      "mitre_techniques": {
+        "terms": {
+          "field": "mitre_attack.technique_id.keyword",
+          "size": 10
+        }
+      },
+      "hourly_attack_pattern": {
+        "date_histogram": {
+          "field": "@timestamp",
+          "calendar_interval": "hour"
+        },
+        "aggs": {
+          "threat_intensity": {
+            "avg": {
+              "field": "threat_score.calculated"
+            }
+          }
+        }
+      }
+    }
+  },
+  
+  "behavioral_analysis": {
+    "size": 0,
+    "query": {
+      "range": {
+        "@timestamp": {
+          "gte": "now-7d"
+        }
+      }
+    },
+    "aggs": {
+      "top_targeted_users": {
+        "terms": {
+          "field": "user.keyword",
+          "size": 20
+        },
+        "aggs": {
+          "attack_count": {
+            "value_count": {
+              "field": "event_type"
+            }
+          },
+          "unique_sources": {
+            "cardinality": {
+              "field": "source_ip"
+            }
+          },
+          "avg_threat_score": {
+            "avg": {
+              "field": "threat_score.calculated"
+            }
+          },
+          "attack_timeline": {
+            "date_histogram": {
+              "field": "@timestamp",
+              "calendar_interval": "day"
+            }
+          }
+        }
+      },
+      "suspicious_source_ips": {
+        "terms": {
+          "field": "source_ip",
+          "size": 30
+        },
+        "aggs": {
+          "attack_variety": {
+            "cardinality": {
+              "field": "event_type.keyword"
+            }
+          },
+          "targets_hit": {
+            "cardinality": {
+              "field": "user.keyword"
+            }
+          },
+          "geographic_info": {
+            "terms": {
+              "field": "geo.country_name.keyword",
+              "size": 1
+            }
+          },
+          "threat_escalation": {
+            "date_histogram": {
+              "field": "@timestamp",
+              "calendar_interval": "day"
+            },
+            "aggs": {
+              "max_threat": {
+                "max": {
+                  "field": "threat_score.calculated"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+
+  "real_time_threat_monitoring": {
+    "size": 20,
+    "query": {
+      "bool": {
+        "must": [
+          {
+            "range": {
+              "@timestamp": {
+                "gte": "now-15m"
+              }
+            }
+          },
+          {
+            "range": {
+              "threat_score.calculated": {
+                "gte": 60
+              }
+            }
+          }
+        ]
+      }
+    },
+    "sort": [
+      {
+        "threat_score.calculated": {
+          "order": "desc"
+        }
+      },
+      {
+        "@timestamp": {
+          "order": "desc"
+        }
+      }
+    ],
+    "_source": [
+      "@timestamp",
+      "event_type",
+      "source_ip",
+      "user",
+      "geo.country_name",
+      "geo.city_name",
+      "threat_score.calculated",
+      "threat_score.level",
+      "threat_score.risk_factors",
+      "mitre_attack.technique_id"
+    ]
+  }
+}

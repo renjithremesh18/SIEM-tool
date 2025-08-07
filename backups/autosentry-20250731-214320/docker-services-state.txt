@@ -1,0 +1,5 @@
+NAME          IMAGE                    COMMAND                  SERVICE                CREATED         STATUS                   PORTS
+es-data1      elasticsearch:8.8.0      "/bin/tini -- /usr/l…"   elasticsearch-data1    2 minutes ago   Up 2 minutes             9200/tcp, 9300/tcp
+es-data2      elasticsearch:8.8.0      "/bin/tini -- /usr/l…"   elasticsearch-data2    2 minutes ago   Up 2 minutes             9200/tcp, 9300/tcp
+es-master     elasticsearch:8.8.0      "/bin/tini -- /usr/l…"   elasticsearch-master   2 minutes ago   Up 2 minutes (healthy)   0.0.0.0:9200->9200/tcp, [::]:9200->9200/tcp
+ubuntu-logs   autosentry-ubuntu-logs   "/start.sh"              ubuntu-logs            2 minutes ago   Up 2 minutes             0.0.0.0:2222->22/tcp, [::]:2222->22/tcp, 0.0.0.0:8080->80/tcp, [::]:8080->80/tcp

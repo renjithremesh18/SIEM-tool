@@ -1,0 +1,46 @@
+# Elasticsearch Security Configuration
+elasticsearch_security:
+  xpack_security:
+    enabled: true
+    transport_ssl:
+      enabled: true
+      verification_mode: certificate
+    http_ssl:
+      enabled: true
+      verification_mode: certificate
+  
+  cluster_settings:
+    cluster.routing.allocation.disk.threshold.enabled: true
+    cluster.routing.allocation.disk.watermark.low: "85%"
+    cluster.routing.allocation.disk.watermark.high: "90%"
+    cluster.routing.allocation.disk.watermark.flood_stage: "95%"
+    
+  index_settings:
+    index.blocks.read_only_allow_delete: false
+    index.max_result_window: 100000
+    index.max_rescore_window: 100000
+
+# Kibana Security Configuration  
+kibana_security:
+  server_ssl:
+    enabled: true
+    certificate: /usr/share/kibana/config/kibana.crt
+    key: /usr/share/kibana/config/kibana.key
+  
+  security_headers:
+    csp.rules: "default-src 'self'"
+    referrerPolicy: "strict-origin-when-cross-origin"
+    
+# Logstash Security Configuration
+logstash_security:
+  pipeline_settings:
+    pipeline.workers: 4
+    pipeline.batch.size: 125
+    pipeline.batch.delay: 50
+    queue.type: persisted
+    queue.max_bytes: 1gb
+    
+  monitoring:
+    enabled: true
+    elasticsearch.hosts: ["https://es:9200"]
+    elasticsearch.ssl.verification_mode: certificate

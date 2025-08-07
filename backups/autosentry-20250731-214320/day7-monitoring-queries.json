@@ -1,0 +1,112 @@
+{
+  "cluster_health_monitoring": {
+    "size": 0,
+    "query": {
+      "range": {
+        "@timestamp": {
+          "gte": "now-5m"
+        }
+      }
+    },
+    "aggs": {
+      "cluster_status": {
+        "terms": {
+          "field": "elasticsearch.cluster.status"
+        }
+      },
+      "node_count": {
+        "cardinality": {
+          "field": "elasticsearch.node.name"
+        }
+      },
+      "indices_count": {
+        "avg": {
+          "field": "elasticsearch.cluster.indices.count"
+        }
+      },
+      "docs_count": {
+        "avg": {
+          "field": "elasticsearch.cluster.indices.docs.count"
+        }
+      }
+    }
+  },
+
+  "performance_monitoring": {
+    "size": 0,
+    "query": {
+      "range": {
+        "@timestamp": {
+          "gte": "now-15m"
+        }
+      }
+    },
+    "aggs": {
+      "cpu_usage": {
+        "avg": {
+          "field": "system.cpu.total.pct"
+        }
+      },
+      "memory_usage": {
+        "avg": {
+          "field": "system.memory.used.pct"
+        }
+      },
+      "disk_usage": {
+        "avg": {
+          "field": "system.filesystem.used.pct"
+        }
+      },
+      "network_io": {
+        "avg": {
+          "field": "system.network.in.bytes"
+        }
+      }
+    }
+  },
+
+  "security_events_volume": {
+    "size": 0,
+    "query": {
+      "range": {
+        "@timestamp": {
+          "gte": "now-1h"
+        }
+      }
+    },
+    "aggs": {
+      "events_per_minute": {
+        "date_histogram": {
+          "field": "@timestamp",
+          "calendar_interval": "minute"
+        },
+        "aggs": {
+          "event_count": {
+            "value_count": {
+              "field": "event_type"
+            }
+          },
+          "avg_threat_score": {
+            "avg": {
+              "field": "threat_score.calculated"
+            }
+          }
+        }
+      },
+      "total_events": {
+        "value_count": {
+          "field": "event_type"
+        }
+      },
+      "high_threat_rate": {
+        "filter": {
+          "range": {
+            "threat_score.calculated": {
+              "gte": 70
+            }
+          }
+        }
+      }
+    }
+  }
+}

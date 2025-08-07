@@ -1,0 +1,39 @@
+{
+  "index_patterns": ["security-logs-*"],
+  "template": {
+    "mappings": {
+      "properties": {
+        "@timestamp": {"type": "date"},
+        "log_source": {"type": "keyword"},
+        "event_type": {"type": "keyword"},
+        "severity": {"type": "keyword"},
+        "user": {"type": "keyword"},
+        "source_ip": {"type": "ip"},
+        "destination_ip": {"type": "ip"},
+        "source_port": {"type": "integer"},
+        "destination_port": {"type": "integer"},
+        "status_code": {"type": "integer"},
+        "bytes_sent": {"type": "long"},
+        "user_agent": {"type": "text", "fields": {"keyword": {"type": "keyword"}}},
+        "referer": {"type": "text"},
+        "process_name": {"type": "keyword"},
+        "pid": {"type": "integer"},
+        "session_id": {"type": "keyword"},
+        "geo_location": {"type": "geo_point"},
+        "threat_intel": {
+          "type": "object",
+          "properties": {
+            "reputation": {"type": "keyword"},
+            "score": {"type": "float"}
+          }
+        },
+        "original_message": {"type": "text"}
+      }
+    },
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0
+    }
+  }
+}
+

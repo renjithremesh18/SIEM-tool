@@ -1,0 +1,145 @@
+{
+  "unusual_login_patterns": {
+    "size": 0,
+    "query": {
+      "range": {
+        "@timestamp": {
+          "gte": "now-24h"
+        }
+      }
+    },
+    "aggs": {
+      "users": {
+        "terms": {
+          "field": "user.keyword",
+          "size": 100
+        },
+        "aggs": {
+          "login_attempts": {
+            "value_count": {
+              "field": "event_type"
+            }
+          },
+          "unique_countries": {
+            "cardinality": {
+              "field": "geo.country_name.keyword"
+            }
+          },
+          "failure_rate": {
+            "filter": {
+              "term": {
+                "event_type.keyword": "failed_login"
+              }
+            }
+          },
+          "anomaly_score": {
+            "bucket_script": {
+              "buckets_path": {
+                "attempts": "login_attempts",
+                "countries": "unique_countries",
+                "failures": "failure_rate>_count"
+              },
+              "script": "Math.log(params.attempts + 1) * params.countries * (params.failures / Math.max(params.attempts, 1)) * 10"
+            }
+          }
+        }
+      }
+    }
+  },
+
+  "geographic_anomalies": {
+    "size": 0,
+    "query": {
+      "bool": {
+        "must": [
+          {
+            "range": {
+              "@timestamp": {
+                "gte": "now-7d"
+              }
+            }
+          },
+          {
+            "term": {
+              "event_type.keyword": "successful_login"
+            }
+          }
+        ]
+      }
+    },
+    "aggs": {
+      "users": {
+        "terms": {
+          "field": "user.keyword",
+          "size": 50
+        },
+        "aggs": {
+          "countries": {
+            "terms": {
+              "field": "geo.country_name.keyword",
+              "size": 20
+            }
+          },
+          "country_diversity": {
+            "cardinality": {
+              "field": "geo.country_name.keyword"
+            }
+          },
+          "time_zones": {
+            "terms": {
+              "field": "geo.timezone.keyword",
+              "size": 10
+            }
+          }
+        }
+      }
+    }
+  },
+
+  "attack_campaign_detection": {
+    "size": 0,
+    "query": {
+      "range": {
+        "@timestamp": {
+          "gte": "now-6h"
+        }
+      }
+    },
+    "aggs": {
+      "source_ips": {
+        "terms": {
+          "field": "source_ip",
+          "size": 100,
+          "min_doc_count": 5
+        },
+        "aggs": {
+          "attack_velocity": {
+            "rate": {
+              "field": "@timestamp",
+              "unit": "hour"
+            }
+          },
+          "target_diversity": {
+            "cardinality": {
+              "field": "user.keyword"
+            }
+          },
+          "attack_types": {
+            "terms": {
+              "field": "event_type.keyword"
+            }
+          },
+          "campaign_score": {
+            "bucket_script": {
+              "buckets_path": {
+                "velocity": "attack_velocity",
+                "diversity": "target_diversity"
+              },
+              "script": "params.velocity * Math.log(params.diversity + 1) * 10"
+            }
+          }
+        }
+      }
+    }
+  }
+}

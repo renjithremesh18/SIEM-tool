@@ -1,0 +1,170 @@
+version: '3.8'
+
+services:
+  # Elasticsearch Master Node
+  elasticsearch-master:
+    image: elasticsearch:8.8.0
+    container_name: es-master
+    environment:
+      - node.name=es-master
+      - cluster.name=autosentry-cluster
+      - discovery.seed_hosts=es-data1,es-data2
+      - cluster.initial_master_nodes=es-master
+      - node.roles=master,ingest
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms1g -Xmx1g"
+      - network.host=0.0.0.0
+    ports:
+      - "9200:9200"
+    volumes:
+      - es_master_data:/usr/share/elasticsearch/data
+      - ./config/certs:/usr/share/elasticsearch/config/certs:ro
+    networks:
+      - security-net
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Elasticsearch Data Node 1
+  elasticsearch-data1:
+    image: elasticsearch:8.8.0
+    container_name: es-data1
+    environment:
+      - node.name=es-data1
+      - cluster.name=autosentry-cluster
+      - discovery.seed_hosts=es-master,es-data2
+      - cluster.initial_master_nodes=es-master
+      - node.roles=data,ingest
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms1g -Xmx1g"
+      - network.host=0.0.0.0
+    volumes:
+      - es_data1_data:/usr/share/elasticsearch/data
+      - ./config/certs:/usr/share/elasticsearch/config/certs:ro
+    networks:
+      - security-net
+    depends_on:
+      - elasticsearch-master
+
+  # Elasticsearch Data Node 2
+  elasticsearch-data2:
+    image: elasticsearch:8.8.0
+    container_name: es-data2
+    environment:
+      - node.name=es-data2
+      - cluster.name=autosentry-cluster
+      - discovery.seed_hosts=es-master,es-data1
+      - cluster.initial_master_nodes=es-master
+      - node.roles=data,ingest
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms1g -Xmx1g"
+      - network.host=0.0.0.0
+    volumes:
+      - es_data2_data:/usr/share/elasticsearch/data
+      - ./config/certs:/usr/share/elasticsearch/config/certs:ro
+    networks:
+      - security-net
+    depends_on:
+      - elasticsearch-master
+
+  # Kibana with HA configuration
+  kibana:
+    image: kibana:8.8.0
+    container_name: kibana-prod
+    ports:
+      - "5601:5601"
+    environment:
+      - ELASTICSEARCH_HOSTS=http://es-master:9200,http://es-data1:9200,http://es-data2:9200
+      - ELASTICSEARCH_REQUESTTIMEOUT=60000
+      - KIBANA_AUTOCOMPLETETIMEOUT=3000
+    volumes:
+      - ./config/certs:/usr/share/kibana/config/certs:ro
+    depends_on:
+      elasticsearch-master:
+        condition: service_healthy
+    networks:
+      - security-net
+
+  # Production Logstash with enhanced configuration
+  logstash-prod:
+    image: logstash:8.8.0
+    container_name: logstash-prod
+    volumes:
+      - ./config/day7-logstash-production.conf:/usr/share/logstash/pipeline/logstash.conf:ro
+      - ubuntu_logs:/var/log/host:ro
+      - logstash_data:/usr/share/logstash/data
+    ports:
+      - "5044:5044"
+      - "9600:9600"
+    environment:
+      - "LS_JAVA_OPTS=-Xmx2g -Xms2g"
+      - PIPELINE_WORKERS=4
+      - PIPELINE_BATCH_SIZE=125
+      - PIPELINE_BATCH_DELAY=50
+    depends_on:
+      elasticsearch-master:
+        condition: service_healthy
+    networks:
+      - security-net
+
+  # Production monitoring with Metricbeat
+  metricbeat:
+    image: elastic/metricbeat:8.8.0
+    container_name: metricbeat-monitoring
+    user: root
+    volumes:
+      - ./config/metricbeat.yml:/usr/share/metricbeat/metricbeat.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /sys/fs/cgroup:/hostfs/sys/fs/cgroup:ro
+      - /proc:/hostfs/proc:ro
+      - /:/hostfs:ro
+    environment:
+      - ELASTICSEARCH_HOSTS=http://es-master:9200
+    networks:
+      - security-net
+    depends_on:
+      - elasticsearch-master
+
+  # Load balancer for HA
+  nginx-lb:
+    image: nginx:alpine
+    container_name: nginx-loadbalancer
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./config/nginx-lb.conf:/etc/nginx/nginx.conf:ro
+      - ./config/certs:/etc/nginx/certs:ro
+    depends_on:
+      - kibana
+    networks:
+      - security-net
+
+  # Your existing ubuntu-logs container
+  ubuntu-logs:
+    build: ./ubuntu-container
+    container_name: ubuntu-logs
+    ports:
+      - "2222:22"
+      - "8080:80"
+    volumes:
+      - ubuntu_logs:/var/log
+    networks:
+      - security-net
+
+volumes:
+  es_master_data:
+  es_data1_data:
+  es_data2_data:
+  logstash_data:
+  ubuntu_logs:
+
+networks:
+  security-net:
+    driver: bridge

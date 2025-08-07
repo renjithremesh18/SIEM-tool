@@ -1,0 +1,168 @@
+{
+  "security_kpis": {
+    "size": 0,
+    "query": {
+      "range": {
+        "@timestamp": {
+          "gte": "now-1h"
+        }
+      }
+    },
+    "aggs": {
+      "total_events": {
+        "value_count": {
+          "field": "event_type"
+        }
+      },
+      "failed_logins": {
+        "filter": {
+          "term": {
+            "event_type.keyword": "failed_login"
+          }
+        }
+      },
+      "successful_logins": {
+        "filter": {
+          "term": {
+            "event_type.keyword": "successful_login"
+          }
+        }
+      },
+      "high_threat_events": {
+        "filter": {
+          "range": {
+            "threat_score.calculated": {
+              "gte": 70
+            }
+          }
+        }
+      },
+      "unique_attackers": {
+        "cardinality": {
+          "field": "source_ip"
+        }
+      },
+      "countries_involved": {
+        "cardinality": {
+          "field": "geo.country_name.keyword"
+        }
+      },
+      "attack_success_rate": {
+        "bucket_script": {
+          "buckets_path": {
+            "successful": "successful_logins>_count",
+            "failed": "failed_logins>_count"
+          },
+          "script": "params.successful / (params.successful + params.failed) * 100"
+        }
+      }
+    }
+  },
+
+  "geographic_threat_heatmap": {
+    "size": 0,
+    "query": {
+      "bool": {
+        "must": [
+          {
+            "range": {
+              "@timestamp": {
+                "gte": "now-24h"
+              }
+            }
+          },
+          {
+            "exists": {
+              "field": "geo.location"
+            }
+          }
+        ]
+      }
+    },
+    "aggs": {
+      "threat_heatmap": {
+        "geohash_grid": {
+          "field": "geo.location",
+          "precision": 4
+        },
+        "aggs": {
+          "avg_threat_score": {
+            "avg": {
+              "field": "threat_score.calculated"
+            }
+          },
+          "threat_count": {
+            "value_count": {
+              "field": "threat_score.calculated"
+            }
+          },
+          "max_threat": {
+            "max": {
+              "field": "threat_score.calculated"
+            }
+          },
+          "dominant_attack_type": {
+            "terms": {
+              "field": "event_type.keyword",
+              "size": 1
+            }
+          }
+        }
+      }
+    }
+  },
+
+  "mitre_attack_matrix": {
+    "size": 0,
+    "query": {
+      "bool": {
+        "must": [
+          {
+            "range": {
+              "@timestamp": {
+                "gte": "now-7d"
+              }
+            }
+          },
+          {
+            "exists": {
+              "field": "mitre_attack.technique_id"
+            }
+          }
+        ]
+      }
+    },
+    "aggs": {
+      "techniques": {
+        "terms": {
+          "field": "mitre_attack.technique_id.keyword",
+          "size": 50
+        },
+        "aggs": {
+          "frequency": {
+            "value_count": {
+              "field": "mitre_attack.technique_id"
+            }
+          },
+          "avg_threat_score": {
+            "avg": {
+              "field": "threat_score.calculated"
+            }
+          },
+          "countries": {
+            "terms": {
+              "field": "geo.country_name.keyword",
+              "size": 10
+            }
+          },
+          "trend": {
+            "date_histogram": {
+              "field": "@timestamp",
+              "calendar_interval": "day"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "cluster_health_check": {
+    "query": {
+      "range": {
+        "@timestamp": {
+          "gte": "now-5m"
+        }
+      }
+    },
+    "aggs": {
+      "cluster_status": {
+        "terms": {
+          "field": "_cluster.status"
+        }
+      }
+    }
+  },
+  "index_size_monitoring": {
+    "indices": ["security-logs-*"],
+    "metrics": ["store.size", "docs.count", "search.query_total"],
+    "alert_thresholds": {
+      "max_index_size_gb": 10,
+      "max_docs_per_index": 5000000,
+      "max_query_time_ms": 1000
+    }
+  },
+  "retention_policy": {
+    "security_logs": {
+      "hot_phase_duration": "2d",
+      "warm_phase_duration": "5d", 
+      "cold_phase_duration": "83d",
+      "total_retention": "90d"
+    },
+    "security_alerts": {
+      "hot_phase_duration": "7d",
+      "warm_phase_duration": "23d",
+      "cold_phase_duration": "335d", 
+      "total_retention": "365d"
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "security_overview_widget": {
+    "size": 0,
+    "query": {"range": {"@timestamp": {"gte": "now-24h"}}},
+    "aggs": {
+      "total_events": {"value_count": {"field": "event_type"}},
+      "unique_attackers": {"cardinality": {"field": "source_ip"}},
+      "countries": {"cardinality": {"field": "geo.country_name.keyword"}},
+      "high_threats": {"filter": {"range": {"threat_score.calculated": {"gte": 70}}}},
+      "attack_success_rate": {
+        "filters": {
+          "filters": {
+            "successful": {"term": {"event_type.keyword": "successful_login"}},
+            "failed": {"term": {"event_type.keyword": "failed_login"}}
+          }
+        }
+      }
+    }
+  },
+
+  "threat_timeline_widget": {
+    "size": 0,
+    "query": {"range": {"@timestamp": {"gte": "now-24h"}}},
+    "aggs": {
+      "timeline": {
+        "date_histogram": {
+          "field": "@timestamp",
+          "calendar_interval": "hour"
+        },
+        "aggs": {
+          "avg_threat": {"avg": {"field": "threat_score.calculated"}},
+          "max_threat": {"max": {"field": "threat_score.calculated"}},
+          "event_count": {"value_count": {"field": "event_type"}}
+        }
+      }
+    }
+  },
+
+  "geographic_attacks_widget": {
+    "size": 0,
+    "query": {"range": {"@timestamp": {"gte": "now-24h"}}},
+    "aggs": {
+      "countries": {
+        "terms": {"field": "geo.country_name.keyword", "size": 15},
+        "aggs": {
+          "attack_count": {"value_count": {"field": "event_type"}},
+          "threat_level": {"avg": {"field": "threat_score.calculated"}},
+          "coordinates": {"terms": {"field": "geo.coordinates.keyword", "size": 1}}
+        }
+      }
+    }
+  }
+}

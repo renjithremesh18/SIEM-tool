@@ -1,0 +1,70 @@
+{
+  "index_patterns": ["security-logs-*"],
+  "template": {
+    "settings": {
+      "number_of_shards": 2,
+      "number_of_replicas": 0,
+      "index.lifecycle.name": "security-logs-policy",
+      "index.lifecycle.rollover_alias": "security-logs-write",
+      "index.refresh_interval": "5s",
+      "index.codec": "best_compression",
+      "index.mapping.total_fields.limit": 2000,
+      "index.max_result_window": 100000
+    },
+    "mappings": {
+      "properties": {
+        "@timestamp": {
+          "type": "date"
+        },
+        "event_type": {
+          "type": "keyword"
+        },
+        "log_source": {
+          "type": "keyword"
+        },
+        "severity": {
+          "type": "keyword"
+        },
+        "user": {
+          "type": "keyword"
+        },
+        "source_ip": {
+          "type": "ip"
+        },
+        "geo": {
+          "properties": {
+            "country_name": {"type": "keyword"},
+            "city_name": {"type": "keyword"},
+            "location": {"type": "geo_point"},
+            "coordinates": {"type": "keyword"}
+          }
+        },
+        "threat_score": {
+          "properties": {
+            "calculated": {"type": "float"},
+            "level": {"type": "keyword"},
+            "risk_factors": {"type": "keyword"}
+          }
+        },
+        "mitre_attack": {
+          "properties": {
+            "technique_id": {"type": "keyword"},
+            "tactic": {"type": "keyword"}
+          }
+        },
+        "message": {
+          "type": "text",
+          "analyzer": "standard"
+        }
+      }
+    }
+  },
+  "aliases": {
+    "security-logs-read": {},
+    "security-logs-write": {
+      "is_write_index": true
+    }
+  },
+  "priority": 500,
+  "version": 2
+}

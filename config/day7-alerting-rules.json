@@ -1,0 +1,36 @@
+{
+  "critical_alerts": {
+    "cluster_down": {
+      "condition": "elasticsearch.cluster.status != 'green'",
+      "threshold": 2,
+      "time_window": "5m",
+      "action": "immediate_notification"
+    },
+    "high_threat_volume": {
+      "condition": "threat_score.calculated >= 80",
+      "threshold": 10,
+      "time_window": "15m", 
+      "action": "security_team_alert"
+    },
+    "disk_space_critical": {
+      "condition": "system.filesystem.used.pct >= 90",
+      "threshold": 1,
+      "time_window": "5m",
+      "action": "infrastructure_alert"
+    }
+  },
+  "warning_alerts": {
+    "attack_rate_increase": {
+      "condition": "event_type == 'failed_login'",
+      "threshold": 100,
+      "time_window": "1h",
+      "action": "monitoring_notification"
+    },
+    "memory_usage_high": {
+      "condition": "system.memory.used.pct >= 85",
+      "threshold": 1,
+      "time_window": "10m",
+      "action": "performance_alert"
+    }
+  }
+}

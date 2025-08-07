@@ -1,0 +1,61 @@
+services:
+  elasticsearch:
+    image: elasticsearch:8.8.0
+    container_name: es
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    ports:
+      - "9200:9200"
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    networks:
+      - security-net
+
+  kibana:
+    image: kibana:8.8.0
+    container_name: kibana
+    ports:
+      - "5601:5601"
+    environment:
+      - ELASTICSEARCH_HOSTS=http://es:9200
+    depends_on:
+      - elasticsearch
+    networks:
+      - security-net
+
+  logstash:
+    image: logstash:8.8.0
+    container_name: logstash
+    volumes:
+      - ./config/day5-logstash-ilm.conf:/usr/share/logstash/pipeline/logstash.conf:ro
+      - ubuntu_logs:/var/log/host:ro
+    ports:
+      - "5044:5044"
+      - "9600:9600"
+    environment:
+      - "LS_JAVA_OPTS=-Xmx512m -Xms512m"
+    depends_on:
+      - elasticsearch
+    networks:
+      - security-net
+
+  ubuntu-logs:
+    build: ./ubuntu-container
+    container_name: ubuntu-logs
+    ports:
+      - "2222:22"
+      - "8080:80"
+    volumes:
+      - ubuntu_logs:/var/log
+    networks:
+      - security-net
+
+volumes:
+  es_data:
+  ubuntu_logs:
+
+networks:
+  security-net:
+    driver: bridge

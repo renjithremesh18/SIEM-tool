@@ -1,0 +1,5 @@
+Jul 24 03:10:43 ad1dcdc9632e rsyslogd: imklog: cannot open kernel log (/proc/kmsg): Operation not permitted.
+Jul 24 03:10:43 ad1dcdc9632e rsyslogd: activation of module imklog failed [v8.2112.0 try https://www.rsyslog.com/e/2145 ]
+Jul 24 03:10:43 ad1dcdc9632e rsyslogd: rsyslogd's groupid changed to 107
+Jul 24 03:10:43 ad1dcdc9632e rsyslogd: rsyslogd's userid changed to 105
+Jul 24 03:10:43 ad1dcdc9632e rsyslogd: [origin software="rsyslogd" swVersion="8.2112.0" x-pid="11" x-info="https://www.rsyslog.com"] start
